@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-healing network simulation</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f4;--ink:#14232b;--line:#9aacb6;--live:#00795c;--bad:#c22f2f;--box:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10202a;--ink:#e4eef2;--line:#526b78;--live:#47d6a8;--bad:#ff7b72;--box:#1a303c}}
+body{margin:0 auto;max-width:680px;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:1.7rem;margin:.2em 0}
+svg{width:100%;height:auto}
+line{stroke:var(--line);stroke-width:4}
+line.live{stroke:var(--live);stroke-width:7;stroke-dasharray:14 8;animation:flow .8s linear infinite}
+line.cut{stroke:var(--bad);stroke-width:5;stroke-dasharray:4 12}
+@keyframes flow{to{stroke-dashoffset:-22}}
+@media (prefers-reduced-motion:reduce){line.live{animation:none}}
+rect{fill:var(--box);stroke:var(--ink);stroke-width:2}
+text{fill:var(--ink);font:600 16px system-ui,sans-serif;text-anchor:middle}
+button{font:600 1rem system-ui,sans-serif;padding:10px 18px;border:2px solid var(--ink);border-radius:6px;background:var(--box);color:var(--ink);cursor:pointer}
+#status{font-weight:700;min-height:1.5em}
+pre{background:var(--box);padding:12px;height:11em;overflow:auto;white-space:pre-wrap;border-radius:6px}
+a{color:var(--live)}
+</style>
+</head>
+<body>
+<h1>Break the network and watch it heal</h1>
+<p>This is a browser simulation of my Python controller. It does not control a real network.</p>
+
+<svg viewBox="0 0 600 280" role="img" aria-label="Client connects to R1, then to the server through R2 or R3">
+  <line id="c" x1="60" y1="140" x2="180" y2="140"/>
+  <line id="p1" x1="180" y1="140" x2="340" y2="50"/><line id="p2" x1="340" y1="50" x2="520" y2="140"/>
+  <line id="b1" x1="180" y1="140" x2="340" y2="230"/><line id="b2" x1="340" y1="230" x2="520" y2="140"/>
+  <g transform="translate(60 140)"><rect x="-42" y="-24" width="84" height="48" rx="6"/><text y="6">Client</text></g>
+  <g transform="translate(180 140)"><rect x="-30" y="-24" width="60" height="48" rx="6"/><text y="6">R1</text></g>
+  <g transform="translate(340 50)"><rect x="-30" y="-24" width="60" height="48" rx="6"/><text y="6">R2</text></g>
+  <g transform="translate(340 230)"><rect x="-30" y="-24" width="60" height="48" rx="6"/><text y="6">R3</text></g>
+  <g transform="translate(520 140)"><rect x="-42" y="-24" width="84" height="48" rx="6"/><text y="6">Server</text></g>
+</svg>
+
+<button id="btn">Break primary link</button>
+<p id="status" aria-live="polite"></p>
+<pre id="log"></pre>
+<p><a href="https://github.com/MASTER870-CMD/self-healing-network">See the real code on GitHub</a></p>
+
+<script>
+const $ = id => document.getElementById(id);
+let broken = false, onBackup = false, count = 0;
+
+function log(msg) {
+  $("log").textContent += new Date().toLocaleTimeString() + "  " + msg + "\n";
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+function draw() {
+  const down = broken && !onBackup;
+  $("c").setAttribute("class", down ? "" : "live");
+  const primary = broken ? "cut" : onBackup ? "" : "live";
+  $("p1").setAttribute("class", primary);
+  $("p2").setAttribute("class", broken || onBackup ? "" : "live");
+  $("b1").setAttribute("class", onBackup ? "live" : "");
+  $("b2").setAttribute("class", onBackup ? "live" : "");
+  $("status").textContent = down ? "Connection down. Failed pings: " + count + " of 3"
+    : onBackup ? (broken ? "Running on the backup path through R3"
+    : "Primary repaired. Successful probes: " + count + " of 5")
+    : "Running on the primary path through R2";
+}
+
+// Same thresholds as the real controller, checked every second here
+setInterval(() => {
+  if (!onBackup) {
+    count = broken ? count + 1 : 0;
+    if (count >= 3) { onBackup = true; count = 0; log("Connectivity is DOWN. Switched to backup path via R3"); }
+  } else {
+    count = broken ? 0 : count + 1;
+    if (count >= 5) { onBackup = false; count = 0; log("Primary path stable, switched back to R2"); }
+  }
+  draw();
+}, 1000);
+
+$("btn").onclick = () => {
+  broken = !broken;
+  count = 0;
+  $("btn").textContent = broken ? "Repair primary link" : "Break primary link";
+  log(broken ? "You broke the R1 to R2 link" : "You repaired the R1 to R2 link");
+  draw();
+};
+
+log("Controller started");
+draw();
+</script>
+</body>
+</html>
