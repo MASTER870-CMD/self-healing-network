@@ -4,8 +4,10 @@ A Python controller that detects path failures in a Linux network namespace lab
 and reroutes traffic automatically.
 
 ## Topology
+```
 client - R1 - R2 (primary) - server
          R1 - R3 (backup)  - server
+```
 
 ## Behaviour
 - Fails over to R3 after 3 failed pings in a row
