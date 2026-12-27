@@ -107,3 +107,12 @@ python3 -m unittest discover -s tests -v
 - Designed for this lab topology, with fixed addresses.
 
 ## Screenshot
+
+### Failover and failback
+![Failback](screenshots/3-failback.png)
+
+### Link failure test
+![Link failure test](screenshots/4-link-failure-test.png)
+
+### Fresh lab setup
+![Setup](screenshots/5-fresh-lab-setup.png)
